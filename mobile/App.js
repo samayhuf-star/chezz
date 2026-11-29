@@ -288,7 +288,7 @@ export default function App() {
             <Text style={{ color: on ? C.ac : C.mut, fontWeight: '700', fontSize: 11, marginTop: 2 }}>{l}</Text></Pressable>); })}
       </View>
       <Onboarding visible={onb} onDone={r => {
-        save('onboarded', { at: Date.now(), goal: r.goal }); setOnb(false);
+        save('onboarded', { at: Date.now(), goal: r.goal, skill: r.skill, city: r.city, clock: r.clock, puzzle: r.puzzle, push: !!r.push }); setOnb(false);
         const p = { ...pref, level: r.level }; setPref(p); save('pref', p);
         if (r.push) setPushConsent(true);
         // Full-screen paywall right after the last onboarding screen (closable; sign-in follows on close).
