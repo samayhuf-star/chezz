@@ -1,6 +1,6 @@
 // First-launch flow, 10 screens: intro, skill and goal, how games work, game reminders (push
-// consent, off by default), "what you get" with Chesz Pro, then ready. Choosing Pro on screen 9
-// ends onboarding and opens the paywall.
+// consent, off by default), "what you get" with Chesz Pro, then ready. The paywall opens right
+// after onboarding ends (screen 9 "See plans" or screen 10 "Start playing").
 import React, { useState } from 'react';
 import { Modal, View, Text, Image, Pressable, ScrollView, SafeAreaView, Platform, Switch } from 'react-native';
 import { Piece } from './Board';
