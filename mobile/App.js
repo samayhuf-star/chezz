@@ -288,10 +288,11 @@ export default function App() {
             <Text style={{ color: on ? C.ac : C.mut, fontWeight: '700', fontSize: 11, marginTop: 2 }}>{l}</Text></Pressable>); })}
       </View>
       <Onboarding visible={onb} onDone={r => {
-        save('onboarded', { at: Date.now(), goal: r.goal }); setOnb(false);
+        save('onboarded', { at: Date.now(), goal: r.goal, skill: r.skill, city: r.city, clock: r.clock, puzzle: r.puzzle, push: !!r.push }); setOnb(false);
         const p = { ...pref, level: r.level }; setPref(p); save('pref', p);
         if (r.push) setPushConsent(true);
-        if (r.wantPro) setTimeout(() => setPaywall(''), 400); else if (!me.current) setAuth('choose');
+        // Full-screen paywall right after the last onboarding screen (closable; sign-in follows on close).
+        if (!billing.pro) setTimeout(() => setPaywall(''), 400); else if (!me.current) setAuth('choose');
       }} />
       <Settings visible={set} onClose={() => setSet(false)} settings={settings} applySettings={applySettings} profile={profile} me={me} saveDoc={saveDoc} pro={billing.pro} openPaywall={() => { setSet(false); setPaywall(''); }} restore={billing.restore} openAuth={setAuth} signOut={() => { setSet(false); signOut(); }} deleteAcct={() => { setSet(false); deleteAcct(); }} openLicences={() => setLic(true)} />
       <Licences visible={lic} onClose={() => setLic(false)} />

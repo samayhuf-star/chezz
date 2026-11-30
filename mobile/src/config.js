@@ -22,7 +22,9 @@ export const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL || 'https://chezz
 export const TERMS_URL = process.env.EXPO_PUBLIC_TERMS_URL || 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 export const SUPPORT_URL = 'https://chezz.samayhuf.workers.dev/support.html';
 export const SUPPORT_EMAIL = 'samayhuf@gmail.com';
-export const ONESIGNAL_APP_ID = process.env.EXPO_PUBLIC_ONESIGNAL_APP_ID || '';
+const OS_ID = (process.env.EXPO_PUBLIC_ONESIGNAL_APP_ID || '').trim();
+// Empty or PENDING means push is not set up for this build: initPush() then does nothing.
+export const ONESIGNAL_APP_ID = OS_ID.toUpperCase() === 'PENDING' ? '' : OS_ID;
 export const FREE_ONLINE_PER_DAY = 5; // live games a day without Chesz Pro
 export const SOURCE_URL = 'https://github.com/samayhuf-star/chezz';
 export const GPL_URL = 'https://www.gnu.org/licenses/gpl-3.0.html';
