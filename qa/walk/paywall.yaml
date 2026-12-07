@@ -1,0 +1,28 @@
+appId: com.samayvashsht.chezz
+---
+- runFlow: _onboard.yaml
+- takeScreenshot: pw-01-top-with-close
+- assertVisible: { text: "Close", optional: true }
+- scrollUntilVisible: { element: "Privacy Policy", direction: DOWN, optional: true }
+- takeScreenshot: pw-02-bottom-legal
+- assertVisible: "Restore Purchases"
+- assertVisible: "Terms of Use.*"
+- assertVisible: "Privacy Policy"
+- tapOn: "Restore Purchases"
+- waitForAnimationToEnd
+- takeScreenshot: pw-03-restore-result
+- tapOn: { text: "OK", optional: true }
+- tapOn: "Terms of Use.*"
+- waitForAnimationToEnd
+- takeScreenshot: pw-04-terms-opened
+- launchApp: { stopApp: false }
+- scrollUntilVisible: { element: "Privacy Policy", direction: DOWN, optional: true }
+- tapOn: "Privacy Policy"
+- waitForAnimationToEnd
+- takeScreenshot: pw-05-privacy-opened
+- launchApp: { stopApp: false }
+- scrollUntilVisible: { element: "Close", direction: UP, optional: true }
+- tapOn: "Close"
+- waitForAnimationToEnd
+- takeScreenshot: pw-06-after-close-auth-sheet
+- assertVisible: "Continue as guest"

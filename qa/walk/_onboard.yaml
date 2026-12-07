@@ -1,0 +1,23 @@
+appId: com.samayvashsht.chezz
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil: { visible: "Continue", timeout: 30000 }
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: { text: "Your city.*", optional: true }
+- inputText: "Mumbai"
+- hideKeyboard
+- tapOn: "Continue"
+- tapOn: "I play now and then"
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "Continue"
+- scrollUntilVisible: { element: "Continue with the free version", direction: DOWN, optional: true }
+- tapOn: "Continue with the free version"
+- tapOn: "Start playing"
+- waitForAnimationToEnd
+- tapOn: { text: "Don.t Allow", optional: true }
+- waitForAnimationToEnd

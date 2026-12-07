@@ -1,0 +1,17 @@
+appId: com.samayvashsht.chezz
+---
+- runFlow: _onboard.yaml
+- tapOn: "Close"
+- tapOn: "Continue as guest"
+- extendedWaitUntil: { visible: "Play a bot", timeout: 30000 }
+- tapOn: "Profile"
+- scrollUntilVisible: { element: "Settings", direction: DOWN }
+- tapOn: "Settings"
+- scrollUntilVisible: { element: "Delete account", direction: DOWN }
+- takeScreenshot: d-01-delete-row
+- tapOn: "Delete account"
+- takeScreenshot: d-02-delete-confirm
+- tapOn: "Delete forever"
+- waitForAnimationToEnd
+- takeScreenshot: d-03-after-delete
+- assertVisible: "Continue as guest"

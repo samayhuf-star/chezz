@@ -1,32 +1,29 @@
 appId: com.samayvashsht.chezz
 ---
-- launchApp: { stopApp: false }
-- extendedWaitUntil: { visible: "Sign in with email", timeout: 20000 }
+- runFlow: _onboard.yaml
+- tapOn: "Close"
 - tapOn: "Sign in with email"
 - tapOn: "you@example.com"
 - inputText: ${DEMO_EMAIL}
-- takeScreenshot: 40-signin-email-entered
 - tapOn: { below: "PASSWORD" }
 - inputText: ${DEMO_PW}
 - hideKeyboard
 - tapOn: { text: "Sign in", index: 1 }
 - extendedWaitUntil: { visible: "Play a bot", timeout: 30000 }
-- takeScreenshot: 41-home-signed-in
+- takeScreenshot: s-01-home-signed-in
 - tapOn: "Play a bot"
 - waitForAnimationToEnd
-- takeScreenshot: 42-bot-picker-signed-in
+- takeScreenshot: s-02-bot-picker
 - tapOn: { text: "Start.*", optional: true }
 - waitForAnimationToEnd
-- takeScreenshot: 43-board-play
+- takeScreenshot: s-03-board
 - tapOn: { text: ".*Home", optional: true }
-- tapOn: { id: "Profile" }
+- tapOn: "Profile"
 - waitForAnimationToEnd
-- takeScreenshot: 44-profile-signed-in
+- takeScreenshot: s-04-profile-signed-in
 - scrollUntilVisible: { element: "Settings", direction: DOWN }
 - tapOn: "Settings"
-- scrollUntilVisible: { element: "Signed in as", direction: DOWN }
-- takeScreenshot: 45-settings-signed-in
-- tapOn: "Chesz Pro"
-- waitForAnimationToEnd
-- takeScreenshot: 46-paywall-signed-in
-- tapOn: { id: "Close" }
+- scrollUntilVisible: { element: "Signed in as", direction: DOWN, optional: true }
+- takeScreenshot: s-05-settings-signed-in
+- scrollUntilVisible: { element: "Sign out", direction: DOWN, optional: true }
+- takeScreenshot: s-06-settings-signout-delete

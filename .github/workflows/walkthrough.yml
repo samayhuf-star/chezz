@@ -61,10 +61,10 @@ jobs:
             xcrun simctl launch "$U" com.samayvashsht.chezz || true
             sleep 8
             xcrun simctl terminate "$U" com.samayvashsht.chezz || true
-            maestro --device "$U" test --test-output-dir "$OUT" --debug-output "$OUT/debug-guest" qa/walk/guest.yaml > "$OUT/guest-maestro.log" 2>&1
-            echo "guest exit $?" | tee -a "$OUT/result.txt"
-            maestro --device "$U" test --test-output-dir "$OUT" --debug-output "$OUT/debug-signedin" -e DEMO_EMAIL="$DEMO_EMAIL" -e DEMO_PW="$DEMO_PW" qa/walk/signedin.yaml > "$OUT/signedin-maestro.log" 2>&1
-            echo "signedin exit $?" | tee -a "$OUT/result.txt"
+            for fl in onboarding paywall guest delete signedin; do
+              maestro --device "$U" test --test-output-dir "$OUT" --debug-output "$OUT/debug-$fl" -e DEMO_EMAIL="$DEMO_EMAIL" -e DEMO_PW="$DEMO_PW" qa/walk/$fl.yaml > "$OUT/$fl-maestro.log" 2>&1
+              echo "$fl exit $?" | tee -a "$OUT/result.txt"
+            done
             python3 -c 'import os,glob; pw=os.environ.get("DEMO_PW",""); out=os.environ["OUT"];
               files=glob.glob(out+"/*.log")+glob.glob(out+"/debug-*/*.log")+glob.glob(out+"/debug-*/*.json")
               for f in files:

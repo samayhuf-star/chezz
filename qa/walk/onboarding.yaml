@@ -1,0 +1,37 @@
+appId: com.samayvashsht.chezz
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil: { visible: "Continue", timeout: 30000 }
+- takeScreenshot: onb-01-intro
+- tapOn: "Continue"
+- takeScreenshot: onb-02-live
+- tapOn: "Continue"
+- tapOn: { text: "Your city.*", optional: true }
+- inputText: "Mumbai"
+- hideKeyboard
+- takeScreenshot: onb-03-city
+- tapOn: "Continue"
+- takeScreenshot: onb-04-skill
+- tapOn: "I play now and then"
+- tapOn: "Continue"
+- takeScreenshot: onb-05-goal
+- tapOn: "Continue"
+- takeScreenshot: onb-06-clock
+- tapOn: "Continue"
+- takeScreenshot: onb-07-puzzle
+- tapOn: "Continue"
+- takeScreenshot: onb-08-reminders-off
+- tapOn: { text: "Game reminders", index: 1, optional: true }
+- takeScreenshot: onb-09-reminders-on
+- tapOn: "Continue"
+- takeScreenshot: onb-10-pro-perks
+- scrollUntilVisible: { element: "Continue with the free version", direction: DOWN, optional: true }
+- tapOn: "Continue with the free version"
+- takeScreenshot: onb-11-ready
+- tapOn: "Start playing"
+- waitForAnimationToEnd
+- takeScreenshot: onb-12-after-start
+- tapOn: { text: "Don.t Allow", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: onb-13-paywall-top
