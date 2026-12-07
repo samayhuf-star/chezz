@@ -65,11 +65,8 @@ jobs:
             echo "guest exit $?" | tee -a "$OUT/result.txt"
             maestro --device "$U" test -e OUT="$OUT" -e DEMO_EMAIL="$DEMO_EMAIL" -e DEMO_PW="$DEMO_PW" qa/walk/signedin.yaml > "$OUT/signedin-maestro.log" 2>&1
             echo "signedin exit $?" | tee -a "$OUT/result.txt"
-            python3 -c 'import os,glob; pw=os.environ.get("DEMO_PW",""); out=os.environ["OUT"]
-for f in glob.glob(out+"/*.log"):
-    s=open(f,errors="replace").read()
-    if pw: s=s.replace(pw,"***")
-    open(f,"w").write(s)'
+            python3 -c 'import os,glob; pw=os.environ.get("DEMO_PW",""); out=os.environ["OUT"];
+[open(f,"w").write(open(f,errors="replace").read().replace(pw,"***") if pw else open(f,errors="replace").read()) for f in glob.glob(out+"/*.log")]'
             if grep -qv "exit 0" "$OUT/result.txt"; then FAIL=1; fi
             xcrun simctl shutdown "$U" || true
           done
