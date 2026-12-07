@@ -1,0 +1,32 @@
+appId: com.samayvashsht.chezz
+---
+- launchApp: { stopApp: false }
+- extendedWaitUntil: { visible: "Sign in with email", timeout: 20000 }
+- tapOn: "Sign in with email"
+- tapOn: "you@example.com"
+- inputText: ${DEMO_EMAIL}
+- takeScreenshot: ${OUT}/40-signin-email-entered
+- tapOn: { below: "PASSWORD" }
+- inputText: ${DEMO_PW}
+- hideKeyboard
+- tapOn: { text: "Sign in", index: 1 }
+- extendedWaitUntil: { visible: "Play a bot", timeout: 30000 }
+- takeScreenshot: ${OUT}/41-home-signed-in
+- tapOn: "Play a bot"
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/42-bot-picker-signed-in
+- tapOn: { text: "Start.*", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/43-board-play
+- tapOn: { text: ".*Home", optional: true }
+- tapOn: { id: "Profile" }
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/44-profile-signed-in
+- scrollUntilVisible: { element: "Settings", direction: DOWN }
+- tapOn: "Settings"
+- scrollUntilVisible: { element: "Signed in as", direction: DOWN }
+- takeScreenshot: ${OUT}/45-settings-signed-in
+- tapOn: "Chesz Pro"
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/46-paywall-signed-in
+- tapOn: { id: "Close" }

@@ -1,0 +1,100 @@
+appId: com.samayvashsht.chezz
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil: { visible: "Continue", timeout: 30000 }
+- takeScreenshot: ${OUT}/01-onboarding-1
+- tapOn: "Continue"
+- takeScreenshot: ${OUT}/02-onboarding-2-live
+- tapOn: "Continue"
+- tapOn: { text: "Your city.*", optional: true }
+- inputText: "Mumbai"
+- hideKeyboard
+- takeScreenshot: ${OUT}/03-onboarding-3-city
+- tapOn: "Continue"
+- takeScreenshot: ${OUT}/04-onboarding-4-skill
+- tapOn: "I play now and then"
+- tapOn: "Continue"
+- takeScreenshot: ${OUT}/05-onboarding-5-goal
+- tapOn: "Continue"
+- takeScreenshot: ${OUT}/06-onboarding-6-clock
+- tapOn: "Continue"
+- takeScreenshot: ${OUT}/07-onboarding-7-puzzle
+- tapOn: "Continue"
+- takeScreenshot: ${OUT}/08-onboarding-8-reminders-off
+- tapOn: { text: "Game reminders", index: 1, optional: true }
+- takeScreenshot: ${OUT}/09-onboarding-8-reminders-on
+- tapOn: "Continue"
+- takeScreenshot: ${OUT}/10-onboarding-9-pro
+- scrollUntilVisible: { element: "Continue with the free version", direction: DOWN, optional: true }
+- tapOn: "Continue with the free version"
+- takeScreenshot: ${OUT}/11-onboarding-10-ready
+- tapOn: "Start playing"
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/12-after-onboarding-permission-prompt
+- tapOn: { text: "Don.t Allow", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/13-paywall
+- scrollUntilVisible: { element: "Restore Purchases", direction: DOWN, optional: true }
+- takeScreenshot: ${OUT}/14-paywall-bottom
+- assertVisible: "Restore Purchases"
+- assertVisible: "Terms of Use \\(EULA\\)"
+- assertVisible: "Privacy Policy"
+- tapOn: "Restore Purchases"
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/15-paywall-restore-result
+- tapOn: "Terms of Use \\(EULA\\)"
+- extendedWaitUntil: { visible: ".*(Terms|EULA).*", timeout: 15000, optional: true }
+- takeScreenshot: ${OUT}/16-terms-page
+- launchApp: { stopApp: false }
+- tapOn: "Privacy Policy"
+- extendedWaitUntil: { visible: ".*Privacy.*", timeout: 15000, optional: true }
+- takeScreenshot: ${OUT}/17-privacy-page
+- launchApp: { stopApp: false }
+- scrollUntilVisible: { element: { id: "Close" }, direction: UP, optional: true }
+- takeScreenshot: ${OUT}/18-paywall-top-close
+- tapOn: { id: "Close" }
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/19-auth-choose
+- tapOn: "Continue as guest"
+- extendedWaitUntil: { visible: "Play a bot", timeout: 30000 }
+- takeScreenshot: ${OUT}/20-home-guest
+- tapOn: "Play a bot"
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/21-bot-picker
+- tapOn: { text: "Cancel", optional: true }
+- tapOn: { text: ".*Home", optional: true }
+- tapOn: { id: "Online" }
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/22-tab-online
+- tapOn: { id: "Puzzles" }
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/23-tab-puzzles
+- tapOn: { id: "Rankings" }
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/24-tab-rankings
+- tapOn: { id: "Profile" }
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/25-tab-profile-guest
+- scrollUntilVisible: { element: "Settings", direction: DOWN }
+- tapOn: "Settings"
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/26-settings-top
+- scrollUntilVisible: { element: "Restore Purchases", direction: DOWN }
+- takeScreenshot: ${OUT}/27-settings-account
+- tapOn: "Chesz Pro"
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/28-paywall-from-settings
+- tapOn: { id: "Close" }
+- waitForAnimationToEnd
+- tapOn: { id: "Profile", optional: true }
+- scrollUntilVisible: { element: "Settings", direction: DOWN, optional: true }
+- tapOn: { text: "Settings", optional: true }
+- scrollUntilVisible: { element: "Delete account", direction: DOWN }
+- takeScreenshot: ${OUT}/29-settings-delete-row
+- tapOn: "Delete account"
+- takeScreenshot: ${OUT}/30-delete-confirm
+- tapOn: "Delete forever"
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/31-after-delete-auth-choose
+- assertVisible: "Continue as guest"
