@@ -1,10 +1,10 @@
-# Chesz 1.0.1 build 14 on free GitHub-hosted Macs. No EAS cloud.
+# Chesz 1.0.1 build 15 on free GitHub-hosted Macs. No EAS cloud.
 # sim: Release simulator build + launch screenshots on SE / 6.9" / 6.5".
 # testflight: signed archive uploaded to App Store Connect (TestFlight only, not a review submission).
-name: submit-prep 1.0.1 b14
+name: submit-prep 1.0.1 b15
 on:
   push:
-    branches: ['chezz/1.0.1-b14']
+    branches: ['chezz/1.0.1-b15']
 env:
   EXPO_NO_TELEMETRY: "1"
   CI: "1"
@@ -60,7 +60,7 @@ jobs:
           ls -la $OUT
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: chezz-sim-b14, path: out, if-no-files-found: warn }
+        with: { name: chezz-sim-b15, path: out, if-no-files-found: warn }
   testflight:
     runs-on: macos-26
     timeout-minutes: 90
@@ -78,6 +78,11 @@ jobs:
         run: |
           cd ios; P=$(ls */Info.plist | grep -v Tests | head -1); echo "$P"
           /usr/libexec/PlistBuddy -c "Print" "$P" | grep -iE "Usage|UIBackgroundModes|audio|ITSApp" -A2 || true
+      - name: Strip unused dev-launcher / Face ID keys from Info.plist
+        run: |
+          cd ios; P=$(ls */Info.plist | grep -v Tests | head -1)
+          for k in NSLocalNetworkUsageDescription NSBonjourServices NSFaceIDUsageDescription; do /usr/libexec/PlistBuddy -c "Delete :$k" "$P" 2>/dev/null || true; done
+          /usr/libexec/PlistBuddy -c "Print" "$P" | grep -iE "Usage|Bonjour|UIBackgroundModes|ITSApp" -A2 || true
       - name: Install signing
         env:
           P12: ${{ secrets.IOS_DIST_P12_B64 }}
@@ -107,9 +112,9 @@ jobs:
             p.targets.each { |t| next unless t.product_type=="com.apple.product-type.application"
               t.build_configurations.each { |c| s=c.build_settings
                 s["CODE_SIGN_STYLE"]="Manual"; s["DEVELOPMENT_TEAM"]="PGLT2QZX88"; s["CODE_SIGN_IDENTITY"]="Apple Distribution"
-                s["PROVISIONING_PROFILE_SPECIFIER"]=ENV["PROFILE_UUID"]; s["CURRENT_PROJECT_VERSION"]="14"; s["MARKETING_VERSION"]="1.0.1" } }
+                s["PROVISIONING_PROFILE_SPECIFIER"]=ENV["PROFILE_UUID"]; s["CURRENT_PROJECT_VERSION"]="15"; s["MARKETING_VERSION"]="1.0.1" } }
             p.save' "$PROJ"
-          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 14" */Info.plist || true
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 15" */Info.plist || true
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.0.1" */Info.plist || true
       - name: Archive
         run: |

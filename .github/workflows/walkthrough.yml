@@ -1,0 +1,82 @@
+# Chesz 1.0.1 (build 15 code) Release-simulator walkthrough with Maestro on SE + 6.9".
+# Retry of run 47792135711: first attempt failed because Maestro's iOS driver timed out
+# after an 8+ minute first-boot migration. This run raises the driver timeout, pre-launches
+# the app, and keeps going across devices if one flow fails.
+name: walkthrough 1.0.1
+on:
+  push:
+    branches: ['chezz/1.0.1-b15']
+env:
+  EXPO_NO_TELEMETRY: "1"
+  CI: "1"
+  EXPO_PUBLIC_API_URL: https://chezz.samayhuf.workers.dev
+  EXPO_PUBLIC_PRIVACY_URL: https://chezz.samayhuf.workers.dev/privacy.html
+  EXPO_PUBLIC_RC_IOS_KEY: appl_PAEHdTfjUxMCxRAMFkRrCCwFeWn
+  EXPO_PUBLIC_ONESIGNAL_APP_ID: 5e30ed43-dcdb-423c-9137-4fa7d2b32310
+jobs:
+  walk:
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: for v in 26.6 26.5 26.4.1 26.4; do if [ -d /Applications/Xcode_$v.app ]; then sudo xcode-select -s /Applications/Xcode_$v.app; break; fi; done
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: cd mobile && (npm ci || npm install) && npx expo prebuild -p ios --non-interactive
+      - name: Build Release for simulator
+        run: |
+          set -euo pipefail
+          cd mobile/ios; WS=$(ls -d *.xcworkspace | head -1); SCHEME=$(basename "$WS" .xcworkspace)
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$GITHUB_WORKSPACE/ios-build" CODE_SIGNING_ALLOWED=NO build | tail -n 5
+      - name: Install Maestro
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Walk
+        env:
+          DEMO_EMAIL: ${{ secrets.CHEZZ_DEMO_EMAIL }}
+          DEMO_PW: ${{ secrets.CHEZZ_DEMO_PW }}
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
+          MAESTRO_CLI_NO_ANALYTICS: "1"
+        run: |
+          set -uo pipefail
+          set +e
+          APP=$(find "$GITHUB_WORKSPACE/ios-build/Build/Products" -maxdepth 2 -path '*iphonesimulator/*.app' | head -1)
+          RT=$(xcrun simctl list runtimes | grep -o 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]*' | tail -1)
+          FAIL=0
+          for pair in "se|com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation" "promax69|com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max"; do
+            n=${pair%%|*}
+            t=${pair#*|}
+            export OUT=$GITHUB_WORKSPACE/out/$n
+            mkdir -p "$OUT"
+            U=$(xcrun simctl create "chezz-$n" "$t" "$RT")
+            if [ -z "$U" ]; then echo "no $t" > "$OUT/skip.txt"; FAIL=1; continue; fi
+            xcrun simctl boot "$U"
+            xcrun simctl bootstatus "$U" -b
+            sleep 20
+            xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 || true
+            xcrun simctl install "$U" "$APP"
+            xcrun simctl launch "$U" com.samayvashsht.chezz || true
+            sleep 8
+            xcrun simctl terminate "$U" com.samayvashsht.chezz || true
+            maestro --device "$U" test --test-output-dir "$OUT" --debug-output "$OUT/debug-guest" qa/walk/guest.yaml > "$OUT/guest-maestro.log" 2>&1
+            echo "guest exit $?" | tee -a "$OUT/result.txt"
+            maestro --device "$U" test --test-output-dir "$OUT" --debug-output "$OUT/debug-signedin" -e DEMO_EMAIL="$DEMO_EMAIL" -e DEMO_PW="$DEMO_PW" qa/walk/signedin.yaml > "$OUT/signedin-maestro.log" 2>&1
+            echo "signedin exit $?" | tee -a "$OUT/result.txt"
+            python3 -c 'import os,glob; pw=os.environ.get("DEMO_PW",""); out=os.environ["OUT"];
+              files=glob.glob(out+"/*.log")+glob.glob(out+"/debug-*/*.log")+glob.glob(out+"/debug-*/*.json")
+              for f in files:
+                s=open(f,errors="replace").read()
+                if pw: s=s.replace(pw,"***")
+                open(f,"w").write(s)'
+            if grep -qv "exit 0" "$OUT/result.txt"; then FAIL=1; fi
+            xcrun simctl shutdown "$U" || true
+          done
+          find "$GITHUB_WORKSPACE/out" -name "*.png" | wc -l
+          cat "$GITHUB_WORKSPACE/out"/*/result.txt
+          exit $FAIL
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: chezz-walkthrough, path: out, if-no-files-found: warn }
