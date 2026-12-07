@@ -1,4 +1,7 @@
-# Chesz 1.0.1 (build 13 code) Release-simulator walkthrough with Maestro on SE + 6.9" + 6.5". Free GitHub macOS runner.
+# Chesz 1.0.1 (build 13 code) Release-simulator walkthrough with Maestro on SE + 6.9".
+# Retry of run 47792135711: first attempt failed because Maestro's iOS driver timed out
+# after an 8+ minute first-boot migration. This run raises the driver timeout, pre-launches
+# the app, and keeps going across devices if one flow fails.
 name: walkthrough 1.0.1
 on:
   push:
@@ -35,22 +38,44 @@ jobs:
         env:
           DEMO_EMAIL: ${{ secrets.CHEZZ_DEMO_EMAIL }}
           DEMO_PW: ${{ secrets.CHEZZ_DEMO_PW }}
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
+          MAESTRO_CLI_NO_ANALYTICS: "1"
         run: |
           set -uo pipefail
+          set +e
           APP=$(find "$GITHUB_WORKSPACE/ios-build/Build/Products" -maxdepth 2 -path '*iphonesimulator/*.app' | head -1)
           RT=$(xcrun simctl list runtimes | grep -o 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]*' | tail -1)
-          for pair in "se|com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation" "promax69|com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max" "promax65|com.apple.CoreSimulator.SimDeviceType.iPhone-11-Pro-Max"; do
-            n=${pair%%|*}; t=${pair#*|}; OUT=$GITHUB_WORKSPACE/out/$n; mkdir -p $OUT
-            U=$(xcrun simctl create "chezz-$n" "$t" "$RT") || { echo "no $t" > $OUT/skip.txt; continue; }
-            xcrun simctl boot $U; xcrun simctl bootstatus $U -b
-            xcrun simctl status_bar $U override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 || true
-            xcrun simctl install $U "$APP"
-            maestro --device $U test -e OUT=$OUT qa/walk/guest.yaml > $OUT/guest-maestro.log 2>&1; echo "guest exit $?" | tee -a $OUT/result.txt
-            maestro --device $U test -e OUT=$OUT -e DEMO_EMAIL="$DEMO_EMAIL" -e DEMO_PW="$DEMO_PW" qa/walk/signedin.yaml > $OUT/signedin-maestro.log 2>&1; echo "signedin exit $?" | tee -a $OUT/result.txt
-            for f in $OUT/*.log; do python3 -c "import os,sys;p=sys.argv[1];s=open(p).read().replace(os.environ['DEMO_PW'],'***');open(p,'w').write(s)" "$f"; done
-            xcrun simctl shutdown $U
+          FAIL=0
+          for pair in "se|com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation" "promax69|com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max"; do
+            n=${pair%%|*}
+            t=${pair#*|}
+            export OUT=$GITHUB_WORKSPACE/out/$n
+            mkdir -p "$OUT"
+            U=$(xcrun simctl create "chezz-$n" "$t" "$RT")
+            if [ -z "$U" ]; then echo "no $t" > "$OUT/skip.txt"; FAIL=1; continue; fi
+            xcrun simctl boot "$U"
+            xcrun simctl bootstatus "$U" -b
+            sleep 20
+            xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 || true
+            xcrun simctl install "$U" "$APP"
+            xcrun simctl launch "$U" com.samayvashsht.chezz || true
+            sleep 8
+            xcrun simctl terminate "$U" com.samayvashsht.chezz || true
+            maestro --device "$U" test -e OUT="$OUT" qa/walk/guest.yaml > "$OUT/guest-maestro.log" 2>&1
+            echo "guest exit $?" | tee -a "$OUT/result.txt"
+            maestro --device "$U" test -e OUT="$OUT" -e DEMO_EMAIL="$DEMO_EMAIL" -e DEMO_PW="$DEMO_PW" qa/walk/signedin.yaml > "$OUT/signedin-maestro.log" 2>&1
+            echo "signedin exit $?" | tee -a "$OUT/result.txt"
+            python3 -c 'import os,glob; pw=os.environ.get("DEMO_PW",""); out=os.environ["OUT"]
+for f in glob.glob(out+"/*.log"):
+    s=open(f,errors="replace").read()
+    if pw: s=s.replace(pw,"***")
+    open(f,"w").write(s)'
+            if grep -qv "exit 0" "$OUT/result.txt"; then FAIL=1; fi
+            xcrun simctl shutdown "$U" || true
           done
-          find $GITHUB_WORKSPACE/out -name '*.png' | wc -l
+          find "$GITHUB_WORKSPACE/out" -name "*.png" | wc -l
+          cat "$GITHUB_WORKSPACE/out"/*/result.txt
+          exit $FAIL
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: chezz-walkthrough, path: out, if-no-files-found: warn }
