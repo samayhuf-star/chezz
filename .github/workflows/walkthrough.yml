@@ -61,12 +61,12 @@ jobs:
             xcrun simctl launch "$U" com.samayvashsht.chezz || true
             sleep 8
             xcrun simctl terminate "$U" com.samayvashsht.chezz || true
-            maestro --device "$U" test -e OUT="$OUT" qa/walk/guest.yaml > "$OUT/guest-maestro.log" 2>&1
+            maestro --device "$U" test --test-output-dir "$OUT" --debug-output "$OUT/debug-guest" qa/walk/guest.yaml > "$OUT/guest-maestro.log" 2>&1
             echo "guest exit $?" | tee -a "$OUT/result.txt"
-            maestro --device "$U" test -e OUT="$OUT" -e DEMO_EMAIL="$DEMO_EMAIL" -e DEMO_PW="$DEMO_PW" qa/walk/signedin.yaml > "$OUT/signedin-maestro.log" 2>&1
+            maestro --device "$U" test --test-output-dir "$OUT" --debug-output "$OUT/debug-signedin" -e DEMO_EMAIL="$DEMO_EMAIL" -e DEMO_PW="$DEMO_PW" qa/walk/signedin.yaml > "$OUT/signedin-maestro.log" 2>&1
             echo "signedin exit $?" | tee -a "$OUT/result.txt"
             python3 -c 'import os,glob; pw=os.environ.get("DEMO_PW",""); out=os.environ["OUT"];
-              files=glob.glob(out+"/*.log")
+              files=glob.glob(out+"/*.log")+glob.glob(out+"/debug-*/*.log")+glob.glob(out+"/debug-*/*.json")
               for f in files:
                 s=open(f,errors="replace").read()
                 if pw: s=s.replace(pw,"***")
