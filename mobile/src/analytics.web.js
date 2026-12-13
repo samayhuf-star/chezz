@@ -1,0 +1,10 @@
+export const logEvent = () => {};
+export const initAnalytics = () => {};
+export const trackOnboardingStep = () => {};
+export const trackOnboardingComplete = () => {};
+export const trackPaywallView = () => {};
+export const trackPaywallDismissed = () => {};
+export const trackPurchaseStarted = () => {};
+export const trackPurchase = () => {};
+export const trackRestore = () => {};
+export const trackAd = () => {};

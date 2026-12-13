@@ -6,6 +6,10 @@ import Board from './src/Board';
 import BotWorker from './src/BotWorker';
 import Paywall from './src/Paywall';
 import { usePro } from './src/purchases';
+import { initAds, setAdContext, loadAdSession, markAdSessionDone, preloadAds, maybeShowInterstitial, maybeShowAppOpen, loadRewardUnlocks, useRewardUnlock, rewardedOfferAvailable, showRewardedFor } from './src/ads';
+import { AdBanner } from './src/AdViews';
+import { initAnalytics, logEvent, trackOnboardingComplete } from './src/analytics';
+import { syncReminders } from './src/reminders';
 import { api, apiEnabled } from './src/api';
 import { load, save, loadSecret, saveSecret } from './src/storage';
 import { NAMES, TCS, fmt, rid } from './src/levels';
@@ -42,17 +46,30 @@ export default function App() {
   const [tab, setTab] = useState('home'), [onb, setOnb] = useState(false), [lic, setLic] = useState(false), [set, setSet] = useState(false), [rankStart, setRankStart] = useState('bots');
   const [sel, setSel] = useState(null), [flip, setFlip] = useState(false), [hint, setHint] = useState(null);
   const [modal, setModal] = useState(null); // 'new' | 'end' | {promo:[...]}
-  const [paywall, setPaywall] = useState(null), [thinking, setThinking] = useState(false), [endNote, setEndNote] = useState('');
+  const [paywall, setPaywall] = useState(null), [place, setPlace] = useState('pro_feature'), [thinking, setThinking] = useState(false), [endNote, setEndNote] = useState('');
   const [pref, setPref] = useState({ level: 5, color: 'w', tc: 0, tier: 0 }), [profile, setProfile] = useState(null);
   const [resume, setResume] = useState(null), [armed, setArmed] = useState(false), [rv, setRv] = useState(null), [auth, setAuth] = useState(null);
   const [settings, setSettings] = useState({ sound: true, haptics: true, theme: 'classic', scheme: 'dark' }), [review, setReview] = useState(null), [playStreak, setPlayStreak] = useState(0), [lastGame, setLastGame] = useState(null);
   const billing = usePro();
+  const hintsReward = useRewardUnlock('hints'), hintsOk = billing.pro || hintsReward; // rewarded ad unlocks Hints for 24h
+  const showPay = (reason, p) => { setPlace(p || 'pro_feature'); setPaywall(reason); };
+  const [booted, setBooted] = useState(false), keyActions = useRef(0);
+  // ad gating context: subscribers, onboarding, paywall visibility (60 s quiet period starts when it closes)
+  useEffect(() => { setAdContext({ entitled: billing.pro, onboarding: onb || !booted }); if (billing.pro) preloadAds(); }, [billing.pro, onb, booted]);
+  useEffect(() => { setAdContext({ paywallVisible: paywall !== null }); }, [paywall]);
+  // ATT + UMP consent run once the player is past onboarding and no paywall is open, then ads preload
+  useEffect(() => { if (booted && !onb && paywall === null && !billing.pro) { initAds(); preloadAds(); } }, [booted, onb, paywall, billing.pro]);
+  // daily first open: one paywall per calendar day for free players (after the boot, never during onboarding)
+  useEffect(() => {
+    if (!booted || onb || billing.loading && !billing.pro) return;
+    (async () => { const day = new Date().toDateString(); if (billing.pro || (await load('lastDailyPaywall')) === day || !(await load('onboarded'))) return; await save('lastDailyPaywall', day); setTimeout(() => showPay('', 'daily_open'), 1200); })();
+  }, [booted, onb, billing.loading, billing.pro]);
   useEffect(() => { if (profile && profile.id) { pushLogin(profile.id); pushTags({ city: profile.city || '', country: profile.country || '' }); } else pushLogout(); }, [profile && profile.id, profile && profile.city, profile && profile.country]);
   const applySettings = async n => { setScheme(n.scheme); setSettings(n); hap.on = n.haptics; setSoundEnabled(n.sound); await save('settings', n); };
 
   /* ---------- boot ---------- */
   useEffect(() => { (async () => {
-    initSound(); initPush();
+    initSound(); initPush(); initAnalytics(); loadRewardUnlocks(); await loadAdSession(); syncReminders();
     const st = await load('settings'); if (st) { setScheme(st.scheme); setSettings(s => ({ ...s, ...st })); hap.on = st.haptics !== false; setSoundEnabled(st.sound !== false); }
     setPlayStreak((await readStreak('play')).count); { const lg = await load('lastGame'); if (lg && lg.moves && typeof lg.moves[0] === 'string') setLastGame(lg); }
     const p = await load('pref'); if (p) setPref(p);
@@ -61,9 +78,9 @@ export default function App() {
     const g = await load('game'); if (g && g.v === 2 && g.moves && g.moves.length >= 2) setResume(g);
     // first launch: onboarding, then sign-in; later launches go straight to Home (sign-in only if needed)
     if (!(await load('onboarded'))) setOnb(true); else if (!(doc && secret)) setAuth('choose');
-    retryPending();
+    retryPending(); setBooted(true); setTimeout(() => maybeShowAppOpen(), 1500);
   })(); }, []);
-  useEffect(() => { const sub = AppState.addEventListener('change', s => { if (s !== 'active') persist(); else retryPending(); }); return () => sub.remove(); }, []);
+  useEffect(() => { const sub = AppState.addEventListener('change', s => { if (s !== 'active') { persist(); markAdSessionDone(); } else { retryPending(); maybeShowAppOpen(); } }); return () => sub.remove(); }, []);
   useEffect(() => { const t = setInterval(() => { const g = game.current; if (g && !g.over && g.running) { checkFlag(); rerender(); } }, 100); return () => clearInterval(t); }, []);
 
   /* ---------- game ---------- */
@@ -117,7 +134,10 @@ export default function App() {
   const finish = (g, r, why, end) => {
     if (g.over) return; g.over = { r, why, end }; g.running = false; save('game', null);
     play(r === 'w' ? 'win' : r === 'l' ? 'lose' : 'draw');
-    if (g.moves.length >= 4) { const lg = { moves: g.moves.slice(), human: g.human, level: g.level }; setLastGame(lg); save('lastGame', lg); bumpStreak('play').then(s => setPlayStreak(s.count)); askPushOnce(); }
+    if (g.moves.length >= 4) { const lg = { moves: g.moves.slice(), human: g.human, level: g.level }; setLastGame(lg); save('lastGame', lg); bumpStreak('play').then(s => setPlayStreak(s.count)); askPushOnce();
+      // natural break: maybe an interstitial (capped), and after every 3rd finished game a paywall for free players
+      keyActions.current += 1; logEvent('game_finished', { level: g.level, result: r });
+      setTimeout(async () => { if (keyActions.current % 3 === 0 && !billing.pro) showPay('Enjoying Chesz? Go Pro for all 50 levels, hints and no ads.', 'after_games'); else maybeShowInterstitial(); }, 2500); }
     hap.on && Haptics.notificationAsync(r === 'w' ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning).catch(() => {});
     let claim = null;
     if (g.ranked && g.token && me.current && g.moves.length >= 1 && end !== 'abort') {
@@ -175,7 +195,11 @@ export default function App() {
   };
   const hintNow = () => {
     const gm = game.current; if (!gm || gm.over || gm.busy || !myTurn(gm)) return;
-    if (!billing.pro) return setPaywall('Hints are part of Chesz Pro.');
+    if (!hintsOk) {
+      const opts = [{ text: 'Not now', style: 'cancel' }, { text: 'Get Chesz Pro', onPress: () => showPay('Hints are part of Chesz Pro.', 'pro_feature') }];
+      if (rewardedOfferAvailable()) opts.splice(1, 0, { text: 'Watch an ad: Hints free for 24h', onPress: async () => { const r = await showRewardedFor('hints'); if (r === 'unavailable') alert('No ad available', 'Try again in a moment, or get Chesz Pro.'); } });
+      return alert('Hints are a Pro feature', 'Get Chesz Pro, or watch one short ad to unlock Hints for 24 hours.', opts);
+    }
     const go = async () => { gm.token = null; gm.ranked = false; rerender(); const a = await bot.current.analyse({ moves: gm.moves.slice(), nodes: 150000, mpv: 1 }); if (!a.best) return; setHint([a.best.slice(0, 2), a.best.slice(2, 4)]); setTimeout(() => setHint(null), 3500); };
     if (gm.ranked) alert('Use a hint?', 'Hints make this game casual: no points or leaderboard result.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Show hint', onPress: go }]); else go();
   };
@@ -192,7 +216,7 @@ export default function App() {
 
   /* ---------- starting a new game (with the paywall gate) ---------- */
   const begin = async p => {
-    if (p.level > FREE_LEVELS && !billing.pro) return setPaywall('Levels ' + (FREE_LEVELS + 1) + '–50 are part of Chesz Pro.');
+    if (p.level > FREE_LEVELS && !billing.pro) return showPay('Levels ' + (FREE_LEVELS + 1) + '–50 are part of Chesz Pro.');
     setPref(p); save('pref', p);
     const human = p.color === 'w' ? 1 : p.color === 'b' ? -1 : Math.random() < .5 ? 1 : -1, tc = TCS[0];
     const o = { level: p.level, human, tc: { b: tc.b, i: tc.i }, g: rid(), token: null };
@@ -238,20 +262,20 @@ export default function App() {
             <Btn t="▶" onPress={() => goView(1)} off={!viewing} /><Btn t="⏭" onPress={() => goView('last')} off={!viewing} />
           </View>
           <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 10 }}>
-            <Btn t="New" onPress={newGameBtn} pri /><Btn t="Undo" onPress={undo} off={!live || g.moves.length < 2} /><Btn t={billing.pro ? 'Hint' : 'Hint · Pro'} onPress={hintNow} off={!live} />
+            <Btn t="New" onPress={newGameBtn} pri /><Btn t="Undo" onPress={undo} off={!live || g.moves.length < 2} /><Btn t={hintsOk ? 'Hint' : 'Hint · Pro'} onPress={hintNow} off={!live} />
             <Btn t="Draw" onPress={offerDraw} off={!live || g.moves.length < 20} /><Btn t="Flip" onPress={() => setFlip(f => !f)} /><Btn t={armed ? 'Sure?' : g && g.moves.length < 2 ? 'Abort' : 'Resign'} onPress={resign} off={!live} danger={armed} />
           </View>
           <View style={[S.card, { margin: 10, maxHeight: 74 }]}><ScrollView><Text style={{ color: C.mut, fontSize: 13, lineHeight: 20 }}>{g && g.sans.length ? g.sans.map((s, i) => (i % 2 === 0 ? (i / 2 + 1) + '. ' : '') + s + ' ').join('') : 'Moves will appear here.'}</Text></ScrollView></View>
           <Text style={[S.mut, { textAlign: 'center', marginHorizontal: 18 }]}>Win = Level × 10 points · Draw = Level × 4. Ranked results are verified by the server. Undo and Hint make a game casual.</Text>
-          {!billing.pro && <Pressable onPress={() => setPaywall('')} style={{ margin: 14, overflow: 'hidden', padding: 12, borderRadius: 14, backgroundColor: C.card, alignItems: 'center' }}><Image source={require('./assets/art/paywall.jpg')} style={{ width: '100%', height: 120, borderRadius: 10, marginBottom: 8 }} resizeMode="cover" /><Text style={{ color: C.gold, fontWeight: '800' }}>👑 Unlock Levels 11–50 with Chesz Pro</Text></Pressable>}
+          {!billing.pro && <Pressable onPress={() => showPay('')} style={{ margin: 14, overflow: 'hidden', padding: 12, borderRadius: 14, backgroundColor: C.card, alignItems: 'center' }}><Image source={require('./assets/art/paywall.jpg')} style={{ width: '100%', height: 120, borderRadius: 10, marginBottom: 8 }} resizeMode="cover" /><Text style={{ color: C.gold, fontWeight: '800' }}>👑 Unlock Levels 11–50 with Chesz Pro</Text></Pressable>}
         </ScrollView>)}
 
-      {tab === 'home' && <Home profile={profile} playStreak={playStreak} resume={resume} onResume={() => restore(resume)} onDiscard={() => { save('game', null); setResume(null); }}
+      {tab === 'home' && <Home pro={billing.pro} profile={profile} playStreak={playStreak} resume={resume} onResume={() => restore(resume)} onDiscard={() => { save('game', null); setResume(null); }}
         live={g && !g.over ? { level: g.level, open: () => setTab('play') } : null} onBot={() => { if (g && !g.over && g.moves.length >= 2) setTab('play'); else { setTab('play'); setModal('new'); } }} onOnline={() => setTab('online')} onPuzzles={() => setTab('puzzles')} onCities={() => { setRankStart('cities'); setTab('rank'); }} />}
       {tab === 'online' && <Online me={me} profile={profile} saveDoc={saveDoc} pro={billing.pro} openPaywall={setPaywall} openAuth={setAuth} themeId={settings.theme} engine={bot} haptics={settings.haptics} />}
       {tab === 'puzzles' && <Puzzles themeId={settings.theme} pro={billing.pro} openPaywall={setPaywall} />}
       {tab === 'rank' && <Rankings key={rankStart} profile={profile} start={rankStart} />}
-      {tab === 'me' && <Profile profile={profile} playStreak={playStreak} pro={billing.pro} lastGame={lastGame} openReview={setReview} openAuth={setAuth} openPaywall={() => setPaywall('')} openSettings={() => setSet(true)} />}
+      {tab === 'me' && <Profile profile={profile} playStreak={playStreak} pro={billing.pro} lastGame={lastGame} openReview={setReview} openAuth={setAuth} openPaywall={() => showPay('', 'settings')} openSettings={() => setSet(true)} />}
 
       <AuthSheet visible={!!auth} start={auth === 'up' ? 'up' : auth === 'in' ? 'in' : 'choose'} me={me.current} onDone={onAuthed} onClose={() => setAuth(null)} />
       <BotPicker visible={modal === 'new'} pref={pref} profile={profile} pro={billing.pro} onClose={() => setModal(null)} onStart={begin} />
@@ -281,6 +305,7 @@ export default function App() {
           </View></View>
       </Modal>
       <Review engine={bot} visible={!!review} moves={review && review.moves} human={review ? review.human : 1} level={review ? review.level : 1} themeId={settings.theme} onClose={() => setReview(null)} />
+      {!onb && paywall === null && ['home', 'puzzles', 'rank', 'me'].includes(tab) && <AdBanner entitled={billing.pro} />}
       <View style={{ flexDirection: 'row', backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line, paddingBottom: Platform.OS === 'ios' ? 14 : 6 }}>
         {[['home', 6, 'Home'], ['online', 5, 'Online'], ['puzzles', 3, 'Puzzles'], ['rank', 4, 'Rankings'], ['me', 1, 'Profile']].map(([k, pc, l]) => { const on = tab === k || (k === 'home' && tab === 'play'); return (
           <Pressable key={k} onPress={() => setTab(k)} accessibilityRole="tab" accessibilityLabel={l} accessibilityState={{ selected: on }} style={{ flex: 1, alignItems: 'center', paddingVertical: 8, opacity: on ? 1 : .55 }}>
@@ -288,15 +313,15 @@ export default function App() {
             <Text style={{ color: on ? C.ac : C.mut, fontWeight: '700', fontSize: 11, marginTop: 2 }}>{l}</Text></Pressable>); })}
       </View>
       <Onboarding visible={onb} onDone={r => {
-        save('onboarded', { at: Date.now(), goal: r.goal, skill: r.skill, city: r.city, clock: r.clock, puzzle: r.puzzle, push: !!r.push }); setOnb(false);
+        trackOnboardingComplete(); save('onboarded', { at: Date.now(), goal: r.goal, skill: r.skill, city: r.city, clock: r.clock, puzzle: r.puzzle, push: !!r.push }); setOnb(false);
         const p = { ...pref, level: r.level }; setPref(p); save('pref', p);
-        if (r.push) setPushConsent(true);
+        if (r.push) setPushConsent(true).then(() => syncReminders(true, false));
         // Full-screen paywall right after the last onboarding screen (closable; sign-in follows on close).
-        if (!billing.pro) setTimeout(() => setPaywall(''), 400); else if (!me.current) setAuth('choose');
+        if (!billing.pro) setTimeout(() => showPay('', 'post_onboarding'), 400); else if (!me.current) setAuth('choose');
       }} />
-      <Settings visible={set} onClose={() => setSet(false)} settings={settings} applySettings={applySettings} profile={profile} me={me} saveDoc={saveDoc} pro={billing.pro} openPaywall={() => { setSet(false); setPaywall(''); }} restore={billing.restore} openAuth={setAuth} signOut={() => { setSet(false); signOut(); }} deleteAcct={() => { setSet(false); deleteAcct(); }} openLicences={() => setLic(true)} />
+      <Settings visible={set} onClose={() => setSet(false)} settings={settings} applySettings={applySettings} profile={profile} me={me} saveDoc={saveDoc} pro={billing.pro} openPaywall={() => { setSet(false); showPay('', 'settings'); }} restore={billing.restore} openAuth={setAuth} signOut={() => { setSet(false); signOut(); }} deleteAcct={() => { setSet(false); deleteAcct(); }} openLicences={() => setLic(true)} />
       <Licences visible={lic} onClose={() => setLic(false)} />
-      <Paywall visible={paywall !== null} reason={paywall} billing={billing} onClose={ok => { setPaywall(null); if (!me.current && !auth) setAuth('choose'); }} />
+      <Paywall visible={paywall !== null} reason={paywall} placement={place} billing={billing} onClose={ok => { setPaywall(null); setPlace('pro_feature'); if (!me.current && !auth) setAuth('choose'); }} />
     </SafeAreaView>
   );
 }

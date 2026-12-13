@@ -78,7 +78,7 @@ export const Paywall = () => (
     <Big t="Start 7-day free trial" style={{ marginTop: 6 }} />
     <Text style={[S.mut, { textAlign: 'center', marginTop: 10, fontSize: 11, lineHeight: 16 }]}>Free for 7 days, then $1.99 per week. Cancel any time in Settings at least 24 hours before renewal.</Text>
     <Row style={{ justifyContent: 'center', gap: 16, marginTop: 14 }}><Text style={{ color: C.ac, fontWeight: '700' }}>Restore Purchases</Text><Text style={S.mut}>Terms</Text><Text style={S.mut}>Privacy</Text></Row>
-    <Text style={[S.mut, { textAlign: 'center', marginTop: 16, fontSize: 10 }]}>Layout placeholder. The shipped paywall is RevenueCat hosted paywall with live store prices.</Text>
+    <Text style={[S.mut, { textAlign: 'center', marginTop: 16, fontSize: 10 }]}>Layout placeholder. The shipped paywall uses native StoreKit prices.</Text>
   </Screen>);
 
 export const SignIn = () => (

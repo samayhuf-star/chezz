@@ -1,7 +1,8 @@
 // First-launch flow, 10 screens: intro, city, skill, goal, game length, daily puzzle, game reminders (push
 // consent, off by default), "what you get" with Chesz Pro, then ready. The paywall opens right
 // after onboarding ends (screen 9 "See plans" or screen 10 "Start playing").
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { trackOnboardingStep, logEvent } from './analytics';
 import { Modal, View, Text, Image, Pressable, ScrollView, SafeAreaView, Platform, Switch, TextInput } from 'react-native';
 import { Piece } from './Board';
 import { C, S } from './theme';
@@ -50,6 +51,7 @@ function Choice({ items, value, onPick }) {
 export default function Onboarding({ visible, onDone }) {
   const [at, setAt] = useState(0), [skill, setSkill] = useState('rules'), [goal, setGoal] = useState('improve'), [push, setPush] = useState(false);
   const [city, setCity] = useState(''), [clock, setClock] = useState('7'), [puzzle, setPuzzle] = useState('yes');
+  useEffect(() => { if (visible) { if (at === 0) logEvent('onboarding_start'); trackOnboardingStep(at + 1); } }, [at, visible]);
   const finish = wantPro => { setAt(0); onDone({ level: SKILL.find(s => s.k === skill).level, skill, goal, city: city.trim(), clock, puzzle: puzzle === 'yes', push, wantPro }); };
   const SCREENS = [
     { title: '50 bots,\none real engine.', body: 'Every level runs on Stockfish, tuned from first-timer to grandmaster. Each bot has its own face and name.', art: <Art src={require('../assets/art/hero.jpg')} /> },
@@ -61,7 +63,7 @@ export default function Onboarding({ visible, onDone }) {
     { title: 'What brings you here?', body: 'Pick the one that fits best.', node: <Choice items={GOALS} value={goal} onPick={setGoal} /> },
     { title: 'How long should\ngames be?', body: 'Games run on a real clock, so nobody waits on a slow opponent. Pick what suits you.', node: <Choice items={CLOCKS} value={clock} onPick={setClock} /> },
     { title: 'Want a puzzle\nevery day?', body: 'Solve the daily puzzle and keep your streak going. Every finished game counts toward your play streak too.', node: <Choice items={YESNO} value={puzzle} onPick={setPuzzle} /> },
-    { title: 'Game reminders', body: 'An occasional reminder to play, plus season results for your city. Off by default, and you can change it any time in Settings.',
+    { title: 'Game reminders', body: 'Up to three helpful reminders a day (puzzle, bot challenge, streak), plus season results for your city. Off by default, and you can change it any time in Settings.',
       node: (
         <View style={[S.card, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
           <Text style={{ color: C.tx, fontSize: 16, fontWeight: '700', flex: 1 }}>Game reminders</Text>

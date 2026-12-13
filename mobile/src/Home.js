@@ -5,6 +5,7 @@ import { Piece } from './Board';
 import { api, apiEnabled } from './api';
 import { C, S } from './theme';
 import { NAMES } from './levels';
+import { NativeAdCard } from './AdViews';
 import { placeQuery, seasonName } from './Rankings';
 
 const Chip = ({ t, gold }) => <Text style={{ color: gold ? C.gold : C.mut, backgroundColor: C.card2, fontWeight: '800', fontSize: 12, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, overflow: 'hidden', marginLeft: 6 }}>{t}</Text>;
@@ -14,7 +15,7 @@ const Mode = ({ p, t, d, tag, col, onPress }) => (
     <View style={{ marginLeft: 14, flex: 1 }}><View style={{ flexDirection: 'row', alignItems: 'center' }}><Text style={{ color: C.tx, fontWeight: '800', fontSize: 18 }}>{t}</Text>{!!tag && <Text style={{ marginLeft: 8, color: '#06261c', backgroundColor: col, fontSize: 10, fontWeight: '800', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, overflow: 'hidden' }}>{tag}</Text>}</View>
       <Text style={[S.mut, { marginTop: 3 }]}>{d}</Text></View><Text style={{ color: C.mut, fontSize: 22 }}>›</Text></Pressable>);
 
-export default function Home({ profile, playStreak, resume, onResume, onDiscard, live, onBot, onOnline, onPuzzles, onCities }) {
+export default function Home({ pro, profile, playStreak, resume, onResume, onDiscard, live, onBot, onOnline, onPuzzles, onCities }) {
   const [board, setBoard] = useState(null), [season, setSeason] = useState(null);
   const d = profile || {}, scope = d.city && d.country ? 'city' : 'world', next = Math.min(50, (d.best | 0) + 1);
   useEffect(() => { let dead = false; (async () => {
@@ -36,6 +37,7 @@ export default function Home({ profile, playStreak, resume, onResume, onDiscard,
       <Mode p={2} t="Play a bot" d={'50 levels on Stockfish. ' + (d.best ? 'Next up: Level ' + next + ', ' + NAMES[next - 1] + '.' : 'Start with Level 1.')} col={C.ac} onPress={onBot} />
       <Mode p={5} t="Play online" d="Live 7-minute games against real players." tag="NEW" col={C.gold} onPress={onOnline} />
       <Mode p={3} t="Puzzles" d="A new daily puzzle, plus 223 mates in 1 and 2." col="#4f9bff" onPress={onPuzzles} />
+      <NativeAdCard entitled={!!pro} />
       {!!season && !!season.season && <Pressable onPress={onCities} accessibilityRole="button" accessibilityLabel="City vs City season" style={[S.card, { borderWidth: 1, borderColor: C.gold, flexDirection: 'row', alignItems: 'center' }]}>
         <View style={{ flex: 1 }}><Text style={{ color: C.gold, fontWeight: '800', fontSize: 11, letterSpacing: 1 }}>CITY VS CITY · {seasonName(season.season).toUpperCase()}</Text>
           <Text style={{ color: C.tx, fontWeight: '800', fontSize: 16, marginTop: 3 }}>{season.mine ? season.mine.city + ' is #' + season.mine.rank + ' of ' + season.total : 'Play for your city'}</Text>

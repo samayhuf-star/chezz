@@ -8,3 +8,7 @@ node_modules
 .wrangler/
 .dev.vars
 web-dist/
+
+# Firebase config (never commit)
+GoogleService-Info.plist
+google-services.json

@@ -1,0 +1,20 @@
+// Browser build: no ads.
+export const initAds = () => {};
+export const setAdContext = () => {};
+export const getAdContext = () => ({});
+export const loadAdSession = async () => true;
+export const markAdSessionDone = async () => {};
+export const preloadAds = () => {};
+export const maybeShowInterstitial = async () => false;
+export const maybeShowAppOpen = async () => false;
+export const loadRewardUnlocks = async () => {};
+export const isRewardUnlocked = () => false;
+export const useRewardUnlock = () => false;
+export const rewardedOfferAvailable = () => false;
+export const showRewardedFor = async () => 'unavailable';
+export const REWARD_FEATURES = { hints: 'Hints' };
+export const adCaps = () => ({});
+export const adUnitId = () => '';
+export const areAdsReady = () => false;
+export const waitForAdsReady = async () => false;
+export const reqOpts = () => ({});
