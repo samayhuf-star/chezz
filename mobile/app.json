@@ -137,10 +137,10 @@
     },
     "plugins": [
       [
-        "onesignal-expo-plugin",
+        "./plugins/withNoAppGroups",
         {
           "mode": "production",
-          "disableNSE": true,
+          "disableNSE": false,
           "disableLocation": true
         }
       ],
