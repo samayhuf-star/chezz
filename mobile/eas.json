@@ -1,7 +1,7 @@
 {
   "cli": {
     "version": ">= 16.0.0",
-    "appVersionSource": "remote"
+    "appVersionSource": "local"
   },
   "build": {
     "development": {
@@ -20,20 +20,18 @@
       "env": {
         "EXPO_PUBLIC_API_URL": "https://chezz.samayhuf.workers.dev",
         "EXPO_PUBLIC_PRIVACY_URL": "https://chezz.samayhuf.workers.dev/privacy.html",
-        "EXPO_PUBLIC_RC_IOS_KEY": "appl_PAEHdTfjUxMCxRAMFkRrCCwFeWn",
-        "EXPO_PUBLIC_ONESIGNAL_APP_ID": "5e30ed43-dcdb-423c-9137-4fa7d2b32310",
-        "EXPO_PUBLIC_RC_ANDROID_KEY": "goog_daaJqyrslPCjUMeivHKEaJBYyyS"
+        "EXPO_PUBLIC_ONESIGNAL_APP_ID": "5e30ed43-dcdb-423c-9137-4fa7d2b32310"
       }
     },
     "production": {
-      "autoIncrement": true,
       "environment": "production",
       "env": {
         "EXPO_PUBLIC_API_URL": "https://chezz.samayhuf.workers.dev",
         "EXPO_PUBLIC_PRIVACY_URL": "https://chezz.samayhuf.workers.dev/privacy.html",
-        "EXPO_PUBLIC_RC_IOS_KEY": "appl_PAEHdTfjUxMCxRAMFkRrCCwFeWn",
-        "EXPO_PUBLIC_ONESIGNAL_APP_ID": "5e30ed43-dcdb-423c-9137-4fa7d2b32310",
-        "EXPO_PUBLIC_RC_ANDROID_KEY": "goog_daaJqyrslPCjUMeivHKEaJBYyyS"
+        "EXPO_PUBLIC_ONESIGNAL_APP_ID": "5e30ed43-dcdb-423c-9137-4fa7d2b32310"
+      },
+      "ios": {
+        "credentialsSource": "local"
       }
     },
     "simulator": {
@@ -45,7 +43,6 @@
       "env": {
         "EXPO_PUBLIC_API_URL": "https://chezz.samayhuf.workers.dev",
         "EXPO_PUBLIC_PRIVACY_URL": "https://chezz.samayhuf.workers.dev/privacy.html",
-        "EXPO_PUBLIC_RC_IOS_KEY": "appl_PAEHdTfjUxMCxRAMFkRrCCwFeWn",
         "EXPO_PUBLIC_ONESIGNAL_APP_ID": "5e30ed43-dcdb-423c-9137-4fa7d2b32310"
       }
     }
@@ -53,7 +50,10 @@
   "submit": {
     "production": {
       "ios": {
-        "ascAppId": "6833211552"
+        "ascAppId": "6833211552",
+        "ascApiKeyPath": "/home/box/secure/AuthKey_J3D4J5AY2Z.p8",
+        "ascApiKeyIssuerId": "c0c1fcaf-fffc-4623-ab2f-5e2c41779bf5",
+        "ascApiKeyId": "J3D4J5AY2Z"
       },
       "android": {
         "track": "internal"

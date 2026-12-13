@@ -40,3 +40,7 @@ yarn-error.*
 /ios
 /android
 shots/
+
+# Firebase config (never commit)
+GoogleService-Info.plist
+google-services.json

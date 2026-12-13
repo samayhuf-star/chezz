@@ -12,11 +12,20 @@
       "bundleIdentifier": "com.samayvashsht.chezz",
       "supportsTablet": false,
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSUserTrackingUsageDescription": "Chesz uses this identifier to show you more relevant ads. You can decline and still play; ads may be less personalized.",
+        "NSLocationWhenInUseUsageDescription": "Chesz does not track your location. Approximate location may be used by our ads and notification partners to show more relevant content.",
+        "NSPhotoLibraryUsageDescription": "Chesz needs photo library access only when you choose to pick or save an image.",
+        "NSPhotoLibraryAddUsageDescription": "Chesz needs permission to save images to your photo library when you choose to.",
+        "NSCameraUsageDescription": "Chesz uses the camera only when you choose to take a photo or scan.",
+        "NSMicrophoneUsageDescription": "Chesz uses the microphone only when you choose a feature that records audio."
       },
       "privacyManifests": {
-        "NSPrivacyTracking": false,
-        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyTracking": true,
+        "NSPrivacyTrackingDomains": [
+          "googleads.g.doubleclick.net",
+          "pagead2.googlesyndication.com"
+        ],
         "NSPrivacyCollectedDataTypes": [
           {
             "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeEmailAddress",
@@ -73,6 +82,22 @@
             "NSPrivacyCollectedDataTypePurposes": [
               "NSPrivacyCollectedDataTypePurposeAppFunctionality"
             ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeAdvertisingData",
+            "NSPrivacyCollectedDataTypeLinked": false,
+            "NSPrivacyCollectedDataTypeTracking": true,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeThirdPartyAdvertising"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeProductInteraction",
+            "NSPrivacyCollectedDataTypeLinked": false,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAnalytics"
+            ]
           }
         ],
         "NSPrivacyAccessedAPITypes": [
@@ -103,7 +128,9 @@
           }
         ]
       },
-      "usesAppleSignIn": true
+      "usesAppleSignIn": true,
+      "buildNumber": "17",
+      "googleServicesFile": "./GoogleService-Info.plist"
     },
     "android": {
       "package": "com.samayvashsht.chezz",
@@ -116,15 +143,14 @@
     },
     "plugins": [
       [
-        "onesignal-expo-plugin",
+        "./plugins/withNoAppGroups",
         {
           "mode": "production",
-          "disableNSE": true,
+          "disableNSE": false,
           "disableLocation": true
         }
       ],
       "expo-secure-store",
-      "expo-build-properties",
       "expo-status-bar",
       [
         "expo-splash-screen",
@@ -137,14 +163,46 @@
       ],
       "expo-audio",
       "expo-asset",
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      "expo-iap",
+      "@react-native-firebase/app",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "dynamic"
+          }
+        }
+      ],
+      "@react-native-firebase/analytics",
+      [
+        "expo-notifications",
+        {
+          "color": "#4FD1A5"
+        }
+      ]
     ],
     "extra": {
       "eas": {
-        "projectId": "69ad94bf-9867-4e74-9af4-2a1d760c5215"
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "targetName": "OneSignalNotificationServiceExtension",
+                  "bundleIdentifier": "com.samayvashsht.chezz.OneSignalNotificationServiceExtension",
+                  "entitlements": {}
+                }
+              ]
+            }
+          }
+        },
+        "projectId": "5a58e78b-9ef8-4ca5-8c6b-f2ccbe12aeb8"
       },
-      "privacyPolicyUrl": "https://chezz.samayhuf.workers.dev/privacy.html"
+      "privacyPolicyUrl": "https://chezz.samayhuf.workers.dev/privacy.html",
+      "oneSignalAppId": "5e30ed43-dcdb-423c-9137-4fa7d2b32310"
     },
-    "description": "Play chess against 50 bots and real players, and win points for your city in the monthly City vs City season."
+    "description": "Play chess against 50 bots and real players, and win points for your city in the monthly City vs City season.",
+    "owner": "kroszsupports-team"
   }
 }
