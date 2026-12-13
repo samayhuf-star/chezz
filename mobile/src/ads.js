@@ -58,6 +58,7 @@ export const waitForAdsReady = () => (ready ? Promise.resolve(true) : web ? Prom
 export const reqOpts = () => ({ requestNonPersonalizedAdsOnly: nonPersonalized });
 export function initAds() {
   loadRemoteConfig();
+  if (!initAds.__adsGate) { initAds.__adsGate = true; areAdsEnabled().then((on) => { if (on) initAds(); }); return; }
   if (started || web) return;
   started = true;
   (async () => {
@@ -155,4 +156,20 @@ export async function showRewardedFor(feature) {
       a.load();
     });
   } catch (e) { fullShowing = false; return 'unavailable'; }
+}
+
+// Ads are OFF unless Firebase Remote Config ads_enabled=true (real unit ids come from Remote Config).
+let adsEnabledPromise = null;
+function areAdsEnabled() {
+  if (!adsEnabledPromise) adsEnabledPromise = (async () => {
+    try {
+      const rc = require('@react-native-firebase/remote-config');
+      const inst = rc.getRemoteConfig();
+      inst.defaultConfig = { ...(inst.defaultConfig || {}), ads_enabled: false };
+      await rc.fetchAndActivate(inst);
+      const v = rc.getValue(inst, 'ads_enabled');
+      return v.asBoolean() || String(v.asString()).trim().toLowerCase() === 'true';
+    } catch (e) { return false; }
+  })();
+  return adsEnabledPromise;
 }
