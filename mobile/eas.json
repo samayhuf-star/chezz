@@ -29,6 +29,9 @@
         "EXPO_PUBLIC_API_URL": "https://chezz.samayhuf.workers.dev",
         "EXPO_PUBLIC_PRIVACY_URL": "https://chezz.samayhuf.workers.dev/privacy.html",
         "EXPO_PUBLIC_ONESIGNAL_APP_ID": "5e30ed43-dcdb-423c-9137-4fa7d2b32310"
+      },
+      "ios": {
+        "credentialsSource": "local"
       }
     },
     "simulator": {
@@ -47,7 +50,10 @@
   "submit": {
     "production": {
       "ios": {
-        "ascAppId": "6833211552"
+        "ascAppId": "6833211552",
+        "ascApiKeyPath": "/home/box/secure/AuthKey_J3D4J5AY2Z.p8",
+        "ascApiKeyIssuerId": "c0c1fcaf-fffc-4623-ab2f-5e2c41779bf5",
+        "ascApiKeyId": "J3D4J5AY2Z"
       },
       "android": {
         "track": "internal"
