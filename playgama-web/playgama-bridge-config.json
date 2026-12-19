@@ -1,0 +1,30 @@
+{
+  "advertisement": {
+    "interstitial": {
+      "placements": [
+        {
+          "id": "game_over"
+        },
+        {
+          "id": "restart"
+        },
+        {
+          "id": "match_end"
+        }
+      ]
+    },
+    "rewarded": {
+      "placements": [
+        {
+          "id": "continue"
+        },
+        {
+          "id": "hint"
+        },
+        {
+          "id": "extra_tube"
+        }
+      ]
+    }
+  }
+}
